@@ -1,16 +1,16 @@
 <script lang="ts">
-	import favicon from "$lib/assets/favicon.svg";
-	import StoryCard from "$lib/StoryCard.svelte";
+	import favicon from "#lib/assets/favicon.svg";
+	import StoryCard from "#lib/StoryCard.svelte";
 	import type { LayoutProps } from "./$types";
 	import { page } from "$app/state";
-	import bgUrl from "$lib/assets/bg.webp";
-	import bgSmUrl from "$lib/assets/bg-small.webp";
-	import penguin from "$lib/assets/favicon.svg";
-	import { browser } from "$app/environment";
+	import bgUrl from "#lib/assets/bg.webp";
+	import bgSmUrl from "#lib/assets/bg-small.webp";
+	import penguin from "#lib/assets/favicon.svg";
+	import { browser } from '$app/env';
 
 	import { onMount } from "svelte";
-	import { isMobile } from "$lib/store";
-	import { stories } from "$lib/store";
+	import { isMobile } from "#lib/store.ts";
+	import { stories } from "#lib/store.ts";
 
 	const currentStory = $derived(
 		page.url.pathname.split("/").filter(Boolean).pop(),
@@ -67,9 +67,9 @@
 					<StoryCard
 						href="/stories/{story.id}"
 						name={story.name}
-						{idx}
+						idx={idx}
 						selected={story.id === currentStory}
-					></StoryCard>
+					/>
 				{/each}
 			</div>
 		</div>

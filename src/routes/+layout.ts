@@ -4,6 +4,8 @@ import { error } from '@sveltejs/kit';
 export type Story = {
 	id: string;
 	name: string;
+	date: string;
+	tags: string[];
 }
 
 export const load: LayoutLoad = async ({ fetch, params }) => {

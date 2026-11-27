@@ -1,8 +1,8 @@
 <script lang="ts">
-	import StoryCard from "$lib/StoryCard.svelte";
+	import StoryCard from "#lib/StoryCard.svelte";
 
-	import { isMobile } from "$lib/store";
-	import { stories } from "$lib/store";
+	import { isMobile } from "#lib/store.ts";
+	import { stories } from "#lib/store.ts";
 </script>
 
 {#if $isMobile}
