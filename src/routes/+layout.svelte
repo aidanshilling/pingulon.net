@@ -8,13 +8,50 @@
 	import penguin from "#lib/assets/favicon.svg";
 	import { browser } from '$app/env';
 
-	import { onMount } from "svelte";
+	import { onMount, tick } from "svelte";
+	import { onNavigate } from "$app/navigation";
+	import NavTitle from "#lib/NavTitle.svelte";
+	import type { PhotoCollectionSummary } from "#lib/photos.ts";
+	import { sectionOf } from "#lib/sections.ts";
 	import { isMobile } from "#lib/store.ts";
 	import { stories } from "#lib/store.ts";
 
 	const currentStory = $derived(
 		page.url.pathname.split("/").filter(Boolean).pop(),
 	);
+	const photosBackground = "#f6f4ee";
+	const section = $derived(sectionOf(page.url.pathname));
+	const collections = $derived<PhotoCollectionSummary[]>(
+		page.data.collections ?? [],
+	);
+
+	$effect(() => {
+		const url = window.innerWidth < 768 ? bgSmUrl : bgUrl;
+		const onPhotos = section === "photos";
+		document.body.style.backgroundImage = onPhotos ? "none" : `url("${url}")`;
+		document.body.style.backgroundColor = onPhotos ? photosBackground : "";
+		document.body.style.setProperty(
+			"--bg-color",
+			onPhotos ? photosBackground : "",
+		);
+	});
+
+	onNavigate((navigation) => {
+		if (!document.startViewTransition) return;
+		if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+		if (!navigation.from || !navigation.to) return;
+		const leaving = sectionOf(navigation.from.url.pathname);
+		const entering = sectionOf(navigation.to.url.pathname);
+		if (leaving === entering) return;
+
+		return new Promise((resolve) => {
+			document.startViewTransition(async () => {
+				resolve();
+				await navigation.complete;
+				await tick();
+			});
+		});
+	});
 
 	if (browser) {
 		onMount(() => {
@@ -34,13 +71,10 @@
 		preloadBg(bgUrl);
 		preloadBg(bgSmUrl);
 
-		const url = window.innerWidth < 768 ? bgSmUrl : bgUrl;
-		document.body.style.backgroundImage = `url("${url}")`;
 		document.body.classList.add("bg-loaded");
 	}
 
 	let { data, children }: LayoutProps = $props();
-	let count: Number = $state(data.stories.length);
 	stories.set(data.stories);
 </script>
 
@@ -58,24 +92,34 @@
 <div id="layout">
 	{#if !$isMobile}
 		<div id="nav">
-			<div id="nav-title">
-				<div>Stories</div>
-				<div>({count})</div>
-			</div>
-			<div id="nav-container">
-				{#each data.stories as story, idx}
-					<StoryCard
-						href="/stories/{story.id}"
-						name={story.name}
-						idx={idx}
-						selected={story.id === currentStory}
-					/>
-				{/each}
-			</div>
+			<NavTitle />
+			{#if section === "stories"}
+				<div id="nav-container">
+					{#each data.stories as story, idx}
+						<StoryCard
+							href="/stories/{story.id}"
+							name={story.name}
+							idx={idx}
+							selected={story.id === currentStory}
+						/>
+					{/each}
+				</div>
+			{:else if collections.length > 0}
+				<div id="nav-container" class="borderless">
+					{#each collections as collection, idx}
+						<StoryCard
+							href="/photos/{collection.slug}"
+							name={collection.name}
+							idx={idx}
+							selected={collection.slug === currentStory}
+						/>
+					{/each}
+				</div>
+			{/if}
 		</div>
 	{/if}
 
-	<div id="content">
+	<div id="content" class:borderless={section === "photos"}>
 		{@render children()}
 	</div>
 </div>
@@ -115,6 +159,12 @@
 		opacity: 0;
 	}
 
+	:global(::view-transition-old(root)),
+	:global(::view-transition-new(root)) {
+		animation-duration: 0.45s;
+		animation-timing-function: ease-in-out;
+	}
+
 	div#layout {
 		display: flex;
 		flex-direction: row;
@@ -144,21 +194,6 @@
 		margin: 5px;
 		max-height: 90vh;
 		max-width: 30vw;
-	}
-
-	div#nav-title {
-		display: flex;
-		flex-direction: row;
-		justify-content: space-between;
-		border-radius: 10px;
-		border: 2px solid var(--text-color);
-		margin-bottom: 5px;
-		padding: 8px;
-		font-weight: bold;
-		box-shadow: 1px 2px var(--shadow-color);
-		background-color: var(--bg-color);
-		backdrop-filter: blur(var(--blur-radius));
-		-webkit-backdrop-filter: blur(var(--blur-radius));
 	}
 
 	a {
@@ -195,5 +230,14 @@
 		background-color: var(--bg-color);
 		backdrop-filter: blur(var(--blur-radius));
 		-webkit-backdrop-filter: blur(var(--blur-radius));
+	}
+
+	div#content.borderless,
+	div#nav-container.borderless {
+		border-color: transparent;
+		box-shadow: none;
+	}
+	div#content.borderless {
+		scrollbar-color: rgba(0, 0, 0, 0.35) transparent;
 	}
 </style>

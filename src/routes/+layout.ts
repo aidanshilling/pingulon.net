@@ -1,5 +1,6 @@
 import type { LayoutLoad } from './$types';
 import { error } from '@sveltejs/kit';
+import { API_URL } from '#lib/api.ts';
 
 export type Story = {
 	id: string;
@@ -9,7 +10,7 @@ export type Story = {
 }
 
 export const load: LayoutLoad = async ({ fetch, params }) => {
-	const res = await fetch(`https://pingulon-com-api-826899925004.us-east4.run.app/stories`);
+	const res = await fetch(`${API_URL}/stories`);
 	if (!res.ok) throw error(res.status, `HTTP ${res.status}`);
 	const stories: Story[] = await res.json()
 
